@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Admin Dashboard - Smart City</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+    background: #f0f4f8;
+    color: #2c3e50;
+    padding: 0;
+    min-height: 100vh;
+  }
+
+  .navbar {
+    background: #2c5282;
+    color: #fff;
+    padding: 14px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  }
+
+  .navbar h1 { font-size: 18px; font-weight: 600; }
+
+  .navbar-right { display: flex; align-items: center; gap: 14px; }
+
+  .user-info { font-size: 13px; opacity: 0.9; }
+
+  .navbar button, .navbar a {
+    background: rgba(255,255,255,0.15);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.25);
+    padding: 7px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+    text-decoration: none;
+  }
+
+  .navbar button:hover, .navbar a:hover { background: rgba(255,255,255,0.25); }
+
+  .notif-wrap { position: relative; }
+
+  .notif-btn {
+    background: rgba(255,255,255,0.15) !important;
+    width: 38px; height: 38px;
+    border-radius: 50% !important;
+    display: flex; align-items: center; justify-content: center;
+    padding: 0 !important;
+    font-size: 16px !important;
+    position: relative;
+  }
+
+  .notif-badge {
+    position: absolute;
+    top: -3px; right: -3px;
+    background: #e53e3e;
+    color: #fff;
+    border-radius: 10px;
+    padding: 2px 6px;
+    font-size: 11px;
+    font-weight: 700;
+    border: 2px solid #2c5282;
+    min-width: 20px;
+    text-align: center;
+  }
+
+  .notif-badge.hidden { display: none; }
+
+  .notif-dropdown {
+    position: absolute;
+    top: 50px; right: 0;
+    background: #fff;
+    color: #2c3e50;
+    border-radius: 8px;
+    width: 360px;
+    max-height: 500px;
+    overflow: hidden;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+    display: none;
+    z-index: 1000;
+  }
+
+  .notif-dropdown.open { display: block; }
+
+  .notif-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid #e2e8f0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #f7fafc;
+  }
+
+  .notif-header strong { font-size: 14px; color: #2c5282; }
+
+  .notif-header a {
+    color: #3182ce;
+    font-size: 12px;
+    cursor: pointer;
+    background: transparent;
+    border: none;
+    padding: 0;
+  }
+
+  .notif-list { overflow-y: auto; max-height: 420px; }
+
+  .notif-item {
+    padding: 12px 16px;
+    border-bottom: 1px solid #edf2f7;
+    cursor: pointer;
+  }
+
+  .notif-item:hover { background: #f7fafc; }
+  .notif-item.unread { background: #ebf8ff; border-left: 3px solid #3182ce; }
+  .notif-item .notif-title { font-weight: 600; font-size: 13px; color: #2d3748; margin-bottom: 3px; }
+  .notif-item .notif-msg { font-size: 12px; color: #4a5568; line-height: 1.4; }
+  .notif-item .notif-time { font-size: 11px; color: #a0aec0; margin-top: 4px; }
+  .notif-empty { padding: 30px 20px; text-align: center; color: #a0aec0; font-size: 13px; font-style: italic; }
+
+  .container { max-width: 1200px; margin: 0 auto; padding: 30px 20px; }
+
+  header { text-align: center; margin-bottom: 25px; }
+  header h1 { color: #2c5282; font-size: 26px; margin-bottom: 5px; }
+  header p { color: #718096; font-size: 14px; }
+
+  .card {
+    background: #fff;
+    border-radius: 10px;
+    padding: 22px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    margin-bottom: 20px;
+  }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .toolbar-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .toolbar label { font-weight: 600; color: #4a5568; font-size: 14px; }
+
+  .toolbar select, .toolbar button {
+    padding: 8px 12px;
+    border: 1px solid #cbd5e0;
+    border-radius: 6px;
+    font-size: 14px;
+    background: #fff;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  .toolbar select:focus { outline: none; border-color: #3182ce; }
+
+  .toolbar button {
+    background: #3182ce; color: #fff; border-color: #3182ce; font-weight: 600;
+  }
+
+  .toolbar button:hover { background: #2c5282; }
+
+  .stats { color: #4a5568; font-size: 13px; }
+  .table-wrapper { overflow-x: auto; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  thead { background: #2c5282; color: #fff; }
+
+  th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+  th { font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  tbody tr { transition: background 0.15s; }
+  tbody tr:hover { background: #f7fafc; }
+
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .badge-category { background: #bee3f8; color: #2c5282; }
+  .priority-High   { background: #fed7d7; color: #742a2a; }
+  .priority-Medium { background: #feebc8; color: #7b341e; }
+  .priority-Low    { background: #c6f6d5; color: #22543d; }
+
+  tr.status-Pending { background: #f7fafc; }
+  tr.status-InProgress { background: #fffaf0; }
+  tr.status-Resolved { background: #f0fff4; }
+
+  .status-select {
+    padding: 6px 10px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e0;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  .status-select.Pending { background: #e2e8f0; color: #2d3748; }
+  .status-select.InProgress { background: #feebc8; color: #7b341e; border-color: #f6ad55; }
+  .status-select.Resolved { background: #c6f6d5; color: #22543d; border-color: #68d391; }
+
+  .empty {
+    text-align: center;
+    color: #a0aec0;
+    padding: 40px;
+    font-style: italic;
+  }
+
+  .toast {
+    position: fixed;
+    top: 80px;
+    right: 20px;
+    padding: 12px 18px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    transform: translateX(400px);
+    transition: transform 0.3s;
+    z-index: 1000;
+  }
+
+  .toast.show { transform: translateX(0); }
+  .toast.success { background: #c6f6d5; color: #22543d; }
+  .toast.error { background: #fed7d7; color: #742a2a; }
+
+  .id-cell { font-family: 'Courier New', monospace; color: #718096; font-weight: 600; }
+  .date-cell { color: #718096; font-size: 13px; white-space: nowrap; }
+  .title-cell { font-weight: 600; color: #2d3748; max-width: 250px; }
+</style>
+</head>
+<body>
+
+<div class="navbar">
+  <h1>🛡️ Admin Dashboard - Smart City</h1>
+  <div class="navbar-right">
+    <span class="user-info" id="userInfo">Loading...</span>
+    <a href="index.html">User View</a>
+
+    <div class="notif-wrap">
+      <button class="notif-btn" id="notifBtn">
+        🔔
+        <span class="notif-badge hidden" id="notifBadge">0</span>
+      </button>
+      <div class="notif-dropdown" id="notifDropdown">
+        <div class="notif-header">
+          <strong>Notifications</strong>
+          <button id="markAllRead">Mark all as read</button>
+        </div>
+        <div class="notif-list" id="notifList">
+          <div class="notif-empty">Loading...</div>
+        </div>
+      </div>
+    </div>
+
+    <button id="logoutBtn">Logout</button>
+  </div>
+</div>
+
+<div class="container">
+  <header>
+    <h1>Admin Dashboard</h1>
+    <p>Manage and track all city complaints</p>
+  </header>
+
+  <div class="card">
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <label for="statusFilter">Filter by status:</label>
+        <select id="statusFilter">
+          <option value="">All</option>
+          <option value="Pending">Pending</option>
+          <option value="In Progress">In Progress</option>
+          <option value="Resolved">Resolved</option>
+        </select>
+        <button id="refreshBtn">Refresh</button>
+      </div>
+      <div class="stats" id="stats">Loading...</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Title</th>
+            <th>Category</th>
+            <th>Priority</th>
+            <th>Status</th>
+            <th>Created At</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+          <tr><td colspan="6" class="empty">Loading complaints...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+  const API_URL = 'http://127.0.0.1:5000';
+
+  // ---------------- Auth Check ----------------
+  const authToken = sessionStorage.getItem('auth_token');
+  const authUserStr = sessionStorage.getItem('auth_user');
+
+  if (!authToken || !authUserStr) {
+    window.location.href = 'login.html';
+  }
+
+  const currentUser = JSON.parse(authUserStr);
+
+  // Block non-admin users
+  if (currentUser.role !== 'admin') {
+    alert('Admin access required. Redirecting...');
+    window.location.href = 'index.html';
+  }
+
+  document.getElementById('userInfo').textContent = `🛡️ ${currentUser.username} (admin)`;
+
+  function authHeaders(extra = {}) {
+    return {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${authToken}`,
+      ...extra,
+    };
+  }
+
+  document.getElementById('logoutBtn').addEventListener('click', () => {
+    sessionStorage.clear();
+    window.location.href = 'login.html';
+  });
+
+  // ---------------- Helpers ----------------
+  const tableBody = document.getElementById('tableBody');
+  const statusFilter = document.getElementById('statusFilter');
+  const refreshBtn = document.getElementById('refreshBtn');
+  const statsEl = document.getElementById('stats');
+  const toast = document.getElementById('toast');
+
+  let allComplaints = [];
+
+  function escapeHtml(str) {
+    if (str == null) return '';
+    return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+  }
+
+  function formatDate(iso) { return iso ? new Date(iso).toLocaleString() : ''; }
+  function timeAgo(iso) {
+    if (!iso) return '';
+    const diff = (Date.now() - new Date(iso).getTime()) / 1000;
+    if (diff < 60) return 'just now';
+    if (diff < 3600) return Math.floor(diff / 60) + 'm ago';
+    if (diff < 86400) return Math.floor(diff / 3600) + 'h ago';
+    return Math.floor(diff / 86400) + 'd ago';
+  }
+
+  function statusClass(s) { return s === 'In Progress' ? 'InProgress' : (s || 'Pending'); }
+
+  function showToast(msg, type) {
+    toast.textContent = msg;
+    toast.className = `toast ${type} show`;
+    setTimeout(() => { toast.className = `toast ${type}`; }, 3000);
+  }
+
+  async function apiFetch(url, opts = {}) {
+    const res = await fetch(url, { ...opts, headers: authHeaders(opts.headers || {}) });
+    if (res.status === 401) {
+      sessionStorage.clear();
+      window.location.href = 'login.html';
+      return null;
+    }
+    return res;
+  }
+
+  // ---------------- Render ----------------
+  function renderTable(complaints) {
+    if (!complaints || complaints.length === 0) {
+      tableBody.innerHTML = '<tr><td colspan="6" class="empty">No complaints found.</td></tr>';
+      return;
+    }
+    tableBody.innerHTML = complaints.map(c => {
+      const sClass = statusClass(c.status);
+      return `
+        <tr class="status-${sClass}">
+          <td class="id-cell">#${c.id}</td>
+          <td class="title-cell">${escapeHtml(c.title)}</td>
+          <td><span class="badge badge-category">${escapeHtml(c.category || 'other')}</span></td>
+          <td><span class="badge priority-${escapeHtml(c.priority || 'Low')}">${escapeHtml(c.priority || 'Low')}</span></td>
+          <td>
+            <select class="status-select ${sClass}" data-id="${c.id}">
+              <option value="Pending"${c.status === 'Pending' ? ' selected' : ''}>Pending</option>
+              <option value="In Progress"${c.status === 'In Progress' ? ' selected' : ''}>In Progress</option>
+              <option value="Resolved"${c.status === 'Resolved' ? ' selected' : ''}>Resolved</option>
+            </select>
+          </td>
+          <td class="date-cell">${formatDate(c.created_at)}</td>
+        </tr>
+      `;
+    }).join('');
+
+    document.querySelectorAll('.status-select').forEach(s => {
+      s.addEventListener('change', handleStatusChange);
+    });
+  }
+
+  function applyFilter() {
+    const f = statusFilter.value;
+    const filtered = f ? allComplaints.filter(c => c.status === f) : allComplaints;
+    renderTable(filtered);
+    updateStats(filtered);
+  }
+
+  function updateStats(visible) {
+    const t = allComplaints.length;
+    const p = allComplaints.filter(c => c.status === 'Pending').length;
+    const ip = allComplaints.filter(c => c.status === 'In Progress').length;
+    const r = allComplaints.filter(c => c.status === 'Resolved').length;
+    statsEl.innerHTML = `Showing <strong>${visible.length}</strong> of <strong>${t}</strong> | Pending: <strong>${p}</strong> | In Progress: <strong>${ip}</strong> | Resolved: <strong>${r}</strong>`;
+  }
+
+  async function loadComplaints() {
+    tableBody.innerHTML = '<tr><td colspan="6" class="empty">Loading...</td></tr>';
+    try {
+      const res = await apiFetch(`${API_URL}/complaints`);
+      allComplaints = await res.json();
+      applyFilter();
+    } catch (err) {
+      tableBody.innerHTML = `<tr><td colspan="6" class="empty" style="color:#c53030">${escapeHtml(err.message)}</td></tr>`;
+    }
+  }
+
+  async function handleStatusChange(e) {
+    const select = e.target;
+    const id = select.dataset.id;
+    const newStatus = select.value;
+    const old = allComplaints.find(c => c.id == id)?.status;
+
+    select.disabled = true;
+    try {
+      const res = await apiFetch(`${API_URL}/complaints/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ status: newStatus })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to update');
+
+      const idx = allComplaints.findIndex(c => c.id == id);
+      if (idx !== -1) allComplaints[idx] = data;
+      showToast(`Status updated to "${newStatus}"`, 'success');
+      applyFilter();
+    } catch (err) {
+      showToast(err.message, 'error');
+      if (old) select.value = old;
+    } finally {
+      select.disabled = false;
+    }
+  }
+
+  // ---------------- Notifications ----------------
+  const notifBtn = document.getElementById('notifBtn');
+  const notifDropdown = document.getElementById('notifDropdown');
+  const notifList = document.getElementById('notifList');
+  const notifBadge = document.getElementById('notifBadge');
+
+  notifBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    notifDropdown.classList.toggle('open');
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!notifDropdown.contains(e.target) && !notifBtn.contains(e.target)) {
+      notifDropdown.classList.remove('open');
+    }
+  });
+
+  async function loadNotifications() {
+    try {
+      const res = await apiFetch(`${API_URL}/notifications`);
+      const data = await res.json();
+      const notifs = data.notifications || [];
+      const unread = data.unread_count || 0;
+
+      if (unread > 0) {
+        notifBadge.textContent = unread > 99 ? '99+' : unread;
+        notifBadge.classList.remove('hidden');
+      } else {
+        notifBadge.classList.add('hidden');
+      }
+
+      if (notifs.length === 0) {
+        notifList.innerHTML = '<div class="notif-empty">No notifications yet</div>';
+        return;
+      }
+
+      notifList.innerHTML = notifs.map(n => `
+        <div class="notif-item ${n.is_read ? '' : 'unread'}" data-id="${n.id}">
+          <div class="notif-title">${escapeHtml(n.title)}</div>
+          <div class="notif-msg">${escapeHtml(n.message)}</div>
+          <div class="notif-time">${timeAgo(n.created_at)}</div>
+        </div>
+      `).join('');
+
+      notifList.querySelectorAll('.notif-item').forEach(item => {
+        item.addEventListener('click', async () => {
+          const id = item.dataset.id;
+          if (item.classList.contains('unread')) {
+            await apiFetch(`${API_URL}/notifications/${id}/read`, { method: 'PUT' });
+            loadNotifications();
+          }
+        });
+      });
+    } catch (err) {
+      console.error('Notifications load failed', err);
+    }
+  }
+
+  document.getElementById('markAllRead').addEventListener('click', async () => {
+    await apiFetch(`${API_URL}/notifications/read-all`, { method: 'PUT' });
+    loadNotifications();
+  });
+
+  // Auto-refresh every 15 seconds
+  setInterval(() => {
+    loadComplaints();
+    loadNotifications();
+  }, 15000);
+
+  // Event listeners
+  statusFilter.addEventListener('change', applyFilter);
+  refreshBtn.addEventListener('click', loadComplaints);
+
+  // Initial load
+  loadComplaints();
+  loadNotifications();
+</script>
+
+</body>
+</html>

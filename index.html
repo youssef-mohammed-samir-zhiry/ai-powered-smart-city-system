@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Smart City Complaints</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""/>
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+    background: #f0f4f8;
+    color: #2c3e50;
+    padding: 0;
+    min-height: 100vh;
+  }
+
+  /* Navbar */
+  .navbar {
+    background: #2c5282;
+    color: #fff;
+    padding: 14px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  }
+
+  .navbar-left { display: flex; align-items: center; gap: 12px; }
+  .navbar h1 { font-size: 18px; font-weight: 600; }
+
+  .navbar-right { display: flex; align-items: center; gap: 14px; }
+
+  .user-info {
+    font-size: 13px;
+    opacity: 0.9;
+  }
+
+  .navbar button {
+    background: rgba(255,255,255,0.15);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.25);
+    padding: 7px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+  }
+
+  .navbar button:hover { background: rgba(255,255,255,0.25); }
+
+  /* Notification bell */
+  .notif-wrap { position: relative; }
+
+  .notif-btn {
+    background: rgba(255,255,255,0.15) !important;
+    width: 38px; height: 38px;
+    border-radius: 50% !important;
+    display: flex; align-items: center; justify-content: center;
+    padding: 0 !important;
+    font-size: 16px !important;
+    position: relative;
+  }
+
+  .notif-badge {
+    position: absolute;
+    top: -3px; right: -3px;
+    background: #e53e3e;
+    color: #fff;
+    border-radius: 10px;
+    padding: 2px 6px;
+    font-size: 11px;
+    font-weight: 700;
+    border: 2px solid #2c5282;
+    min-width: 20px;
+    text-align: center;
+  }
+
+  .notif-badge.hidden { display: none; }
+
+  .notif-dropdown {
+    position: absolute;
+    top: 50px; right: 0;
+    background: #fff;
+    color: #2c3e50;
+    border-radius: 8px;
+    width: 360px;
+    max-height: 500px;
+    overflow: hidden;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+    display: none;
+    z-index: 1000;
+  }
+
+  .notif-dropdown.open { display: block; }
+
+  .notif-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid #e2e8f0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #f7fafc;
+  }
+
+  .notif-header strong { font-size: 14px; color: #2c5282; }
+
+  .notif-header a {
+    color: #3182ce;
+    font-size: 12px;
+    cursor: pointer;
+    text-decoration: none;
+  }
+
+  .notif-header a:hover { text-decoration: underline; }
+
+  .notif-list {
+    overflow-y: auto;
+    max-height: 420px;
+  }
+
+  .notif-item {
+    padding: 12px 16px;
+    border-bottom: 1px solid #edf2f7;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .notif-item:hover { background: #f7fafc; }
+  .notif-item.unread { background: #ebf8ff; border-left: 3px solid #3182ce; }
+
+  .notif-item .notif-title {
+    font-weight: 600;
+    font-size: 13px;
+    color: #2d3748;
+    margin-bottom: 3px;
+  }
+
+  .notif-item .notif-msg {
+    font-size: 12px;
+    color: #4a5568;
+    line-height: 1.4;
+  }
+
+  .notif-item .notif-time {
+    font-size: 11px;
+    color: #a0aec0;
+    margin-top: 4px;
+  }
+
+  .notif-empty {
+    padding: 30px 20px;
+    text-align: center;
+    color: #a0aec0;
+    font-size: 13px;
+    font-style: italic;
+  }
+
+  .container { max-width: 1000px; margin: 0 auto; padding: 30px 20px; }
+
+  header { text-align: center; margin-bottom: 30px; }
+  header h1 { color: #2c5282; font-size: 26px; margin-bottom: 8px; }
+  header p { color: #718096; font-size: 14px; }
+
+  .card {
+    background: #fff;
+    border-radius: 10px;
+    padding: 25px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    margin-bottom: 25px;
+  }
+
+  h2 {
+    color: #2c5282;
+    margin-bottom: 18px;
+    font-size: 20px;
+    border-bottom: 2px solid #e2e8f0;
+    padding-bottom: 10px;
+  }
+
+  .map-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+    border-bottom: 2px solid #e2e8f0;
+    padding-bottom: 10px;
+  }
+
+  .map-header h2 { margin-bottom: 0; border-bottom: none; padding-bottom: 0; }
+  .map-header .map-info { color: #718096; font-size: 13px; }
+
+  .form-group { margin-bottom: 14px; }
+
+  label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: 600;
+    font-size: 14px;
+    color: #4a5568;
+  }
+
+  input, textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #cbd5e0;
+    border-radius: 6px;
+    font-size: 14px;
+    font-family: inherit;
+    transition: border-color 0.2s;
+  }
+
+  input:focus, textarea:focus {
+    outline: none;
+    border-color: #3182ce;
+  }
+
+  input.coord-required:placeholder-shown {
+    background: #fffaf0;
+    border-color: #f6ad55;
+  }
+
+  textarea { resize: vertical; min-height: 80px; }
+
+  .location-section {
+    background: #f0f9ff;
+    border: 1px dashed #90cdf4;
+    border-radius: 8px;
+    padding: 15px;
+    margin-bottom: 14px;
+  }
+
+  .location-header {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;
+  }
+
+  .location-header span {
+    font-weight: 600; color: #2c5282; font-size: 14px;
+  }
+
+  .location-header .required-badge {
+    background: #e53e3e; color: #fff; padding: 2px 8px;
+    border-radius: 10px; font-size: 11px; font-weight: 700;
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 12px;
+    align-items: end;
+  }
+
+  button.primary {
+    background: #3182ce;
+    color: #fff;
+    border: none;
+    padding: 11px 22px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: 600;
+    margin-top: 8px;
+    font-family: inherit;
+  }
+
+  button.primary:hover { background: #2c5282; }
+  button:disabled { background: #a0aec0 !important; cursor: not-allowed; }
+
+  button.locate {
+    background: #38a169;
+    color: #fff;
+    border: none;
+    margin-top: 0;
+    padding: 10px 16px;
+    font-size: 13px;
+    height: 42px;
+    white-space: nowrap;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    font-family: inherit;
+  }
+
+  button.locate:hover { background: #2f855a; }
+  button.locate.pulse { animation: pulse 1.5s infinite; }
+
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(56, 161, 105, 0.5); }
+    50% { box-shadow: 0 0 0 8px rgba(56, 161, 105, 0); }
+  }
+
+  #message {
+    padding: 12px;
+    border-radius: 6px;
+    margin-top: 12px;
+    font-size: 14px;
+    display: none;
+  }
+
+  .success { background: #c6f6d5; color: #22543d; border: 1px solid #9ae6b4; }
+  .error   { background: #fed7d7; color: #742a2a; border: 1px solid #fc8181; }
+
+  .complaint {
+    background: #f7fafc;
+    border-left: 4px solid #3182ce;
+    padding: 15px;
+    border-radius: 6px;
+    margin-bottom: 12px;
+  }
+
+  .complaint h3 { color: #2d3748; margin-bottom: 8px; font-size: 16px; }
+  .complaint p { color: #4a5568; margin-bottom: 10px; font-size: 14px; line-height: 1.5; }
+
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .badge-category { background: #bee3f8; color: #2c5282; }
+  .badge-status   { background: #e2e8f0; color: #2d3748; }
+  .badge-date     { background: #edf2f7; color: #4a5568; }
+  .priority-High   { background: #fed7d7; color: #742a2a; }
+  .priority-Medium { background: #feebc8; color: #7b341e; }
+  .priority-Low    { background: #c6f6d5; color: #22543d; }
+
+  .empty { text-align: center; color: #a0aec0; padding: 30px; font-style: italic; }
+
+  #map {
+    height: 450px; width: 100%; border-radius: 8px;
+    border: 1px solid #e2e8f0; z-index: 1;
+  }
+
+  .map-legend {
+    margin-top: 12px;
+    display: flex; flex-wrap: wrap; gap: 14px;
+    font-size: 13px; color: #4a5568;
+  }
+
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+
+  .legend-dot {
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 1px rgba(0,0,0,0.2);
+  }
+
+  .legend-High   { background: #e53e3e; }
+  .legend-Medium { background: #dd6b20; }
+  .legend-Low    { background: #38a169; }
+
+  .popup-content h4 { color: #2c5282; margin-bottom: 8px; font-size: 15px; }
+  .popup-content .badges { margin-top: 6px; }
+
+  .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+
+  .chart-box {
+    background: #f7fafc;
+    border-radius: 8px;
+    padding: 18px;
+    border: 1px solid #e2e8f0;
+  }
+
+  .chart-box h3 {
+    color: #2d3748; font-size: 15px;
+    margin-bottom: 12px; text-align: center; font-weight: 600;
+  }
+
+  .chart-canvas-wrapper { position: relative; height: 280px; }
+
+  .summary-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .stat-box {
+    background: #f7fafc;
+    border-radius: 8px;
+    padding: 14px;
+    text-align: center;
+    border: 1px solid #e2e8f0;
+  }
+
+  .stat-box .num {
+    font-size: 26px; font-weight: 700;
+    color: #2c5282; line-height: 1;
+  }
+
+  .stat-box .label {
+    color: #718096; font-size: 12px;
+    margin-top: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .location-hint { color: #4a5568; font-size: 12px; margin-top: 8px; line-height: 1.5; }
+
+  @media (max-width: 700px) {
+    .row { grid-template-columns: 1fr; }
+    button.locate { width: 100%; }
+    #map { height: 350px; }
+    .charts-grid { grid-template-columns: 1fr; }
+    .summary-stats { grid-template-columns: repeat(2, 1fr); }
+    .notif-dropdown { width: 300px; right: -50px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Navbar -->
+<div class="navbar">
+  <div class="navbar-left">
+    <h1>🏙️ Smart City Complaints</h1>
+  </div>
+  <div class="navbar-right">
+    <span class="user-info" id="userInfo">Loading...</span>
+
+    <div class="notif-wrap">
+      <button class="notif-btn" id="notifBtn">
+        🔔
+        <span class="notif-badge hidden" id="notifBadge">0</span>
+      </button>
+      <div class="notif-dropdown" id="notifDropdown">
+        <div class="notif-header">
+          <strong>Notifications</strong>
+          <a id="markAllRead">Mark all as read</a>
+        </div>
+        <div class="notif-list" id="notifList">
+          <div class="notif-empty">Loading...</div>
+        </div>
+      </div>
+    </div>
+
+    <button id="logoutBtn">Logout</button>
+  </div>
+</div>
+
+<div class="container">
+  <header>
+    <h1>Smart City Complaint System</h1>
+    <p>Submit and track city complaints</p>
+  </header>
+
+  <!-- Submit Form -->
+  <div class="card">
+    <h2>Submit a Complaint</h2>
+    <form id="complaintForm">
+      <div class="form-group">
+        <label for="title">Title *</label>
+        <input type="text" id="title" required maxlength="255" placeholder="e.g., Big hole in the road">
+      </div>
+      <div class="form-group">
+        <label for="description">Description *</label>
+        <textarea id="description" required placeholder="Describe the issue in detail..."></textarea>
+      </div>
+
+      <div class="location-section">
+        <div class="location-header">
+          <span>📍 Location</span>
+          <span class="required-badge">REQUIRED</span>
+        </div>
+        <div class="row">
+          <div class="form-group" style="margin-bottom:0">
+            <label for="latitude">Latitude *</label>
+            <input type="number" id="latitude" class="coord-required" required step="any" min="-90" max="90" placeholder="-90 to 90">
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label for="longitude">Longitude *</label>
+            <input type="number" id="longitude" class="coord-required" required step="any" min="-180" max="180" placeholder="-180 to 180">
+          </div>
+          <button type="button" class="locate pulse" id="locateBtn">📍 Use My Location</button>
+        </div>
+        <div class="location-hint">
+          💡 Click "Use My Location" or enter coordinates manually.
+        </div>
+      </div>
+
+      <button type="submit" class="primary" id="submitBtn">Submit Complaint</button>
+      <div id="message"></div>
+    </form>
+  </div>
+
+  <!-- Map -->
+  <div class="card">
+    <div class="map-header">
+      <h2>Active Complaints Map</h2>
+      <div class="map-info" id="mapInfo">Loading...</div>
+    </div>
+    <div id="map"></div>
+    <div class="map-legend">
+      <div class="legend-item"><span class="legend-dot legend-High"></span> High Priority</div>
+      <div class="legend-item"><span class="legend-dot legend-Medium"></span> Medium Priority</div>
+      <div class="legend-item"><span class="legend-dot legend-Low"></span> Low Priority</div>
+      <div class="legend-item" style="margin-left:auto; color:#718096;">
+        ✓ Resolved complaints are removed
+      </div>
+    </div>
+  </div>
+
+  <!-- Analytics -->
+  <div class="card">
+    <h2>Analytics Dashboard</h2>
+    <div class="summary-stats">
+      <div class="stat-box"><div class="num" id="statTotal">0</div><div class="label">Total</div></div>
+      <div class="stat-box"><div class="num" id="statPending">0</div><div class="label">Pending</div></div>
+      <div class="stat-box"><div class="num" id="statProgress">0</div><div class="label">In Progress</div></div>
+      <div class="stat-box"><div class="num" id="statResolved">0</div><div class="label">Resolved</div></div>
+    </div>
+    <div class="charts-grid">
+      <div class="chart-box">
+        <h3>Complaints by Status</h3>
+        <div class="chart-canvas-wrapper"><canvas id="statusChart"></canvas></div>
+      </div>
+      <div class="chart-box">
+        <h3>Complaints by Category</h3>
+        <div class="chart-canvas-wrapper"><canvas id="categoryChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- My Complaints -->
+  <div class="card">
+    <h2>My Complaints</h2>
+    <div id="complaintsList">
+      <p class="empty">Loading complaints...</p>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+        crossorigin=""></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<script>
+  const API_URL = 'http://127.0.0.1:5000';
+
+  // ---------------- Auth Check ----------------
+  const authToken = sessionStorage.getItem('auth_token');
+  const authUserStr = sessionStorage.getItem('auth_user');
+
+  if (!authToken || !authUserStr) {
+    window.location.href = 'login.html';
+  }
+
+  const currentUser = JSON.parse(authUserStr);
+  document.getElementById('userInfo').textContent = `👤 ${currentUser.username} (${currentUser.role})`;
+
+  // Auth headers helper
+  function authHeaders(extra = {}) {
+    return {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${authToken}`,
+      ...extra,
+    };
+  }
+
+  // ---------------- Logout ----------------
+  document.getElementById('logoutBtn').addEventListener('click', () => {
+    sessionStorage.clear();
+    window.location.href = 'login.html';
+  });
+
+  // ---------------- Map setup ----------------
+  const DEFAULT_CENTER = [31.4165, 31.8133];
+  const DEFAULT_ZOOM = 12;
+
+  const map = L.map('map').setView(DEFAULT_CENTER, DEFAULT_ZOOM);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+    maxZoom: 19,
+    attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+    subdomains: 'abcd'
+  }).addTo(map);
+
+  let markersLayer = L.layerGroup().addTo(map);
+
+  function priorityColor(priority) {
+    if (priority === 'High') return '#e53e3e';
+    if (priority === 'Medium') return '#dd6b20';
+    return '#38a169';
+  }
+
+  function makeIcon(priority, status) {
+    const color = priorityColor(priority);
+    const border = status === 'In Progress' ? 'dashed' : 'solid';
+    return L.divIcon({
+      className: 'custom-marker',
+      html: `<div style="width:22px;height:22px;background:${color};border:3px ${border} #fff;border-radius:50%;box-shadow:0 2px 5px rgba(0,0,0,0.3);"></div>`,
+      iconSize: [22, 22], iconAnchor: [11, 11], popupAnchor: [0, -11]
+    });
+  }
+
+  function renderMarkers(complaints) {
+    markersLayer.clearLayers();
+    const active = complaints.filter(c =>
+      c.status !== 'Resolved' && c.latitude != null && c.longitude != null
+    );
+    document.getElementById('mapInfo').textContent =
+      `Showing ${active.length} active complaint${active.length !== 1 ? 's' : ''}`;
+
+    active.forEach(c => {
+      const marker = L.marker([c.latitude, c.longitude], { icon: makeIcon(c.priority, c.status) });
+      marker.bindPopup(`
+        <div class="popup-content">
+          <h4>${escapeHtml(c.title)}</h4>
+          <div class="badges">
+            <span class="badge badge-category">${escapeHtml(c.category || 'other')}</span>
+            <span class="badge priority-${escapeHtml(c.priority || 'Low')}">${escapeHtml(c.priority || 'Low')}</span>
+            <span class="badge badge-status">${escapeHtml(c.status || 'Pending')}</span>
+          </div>
+        </div>
+      `);
+      markersLayer.addLayer(marker);
+    });
+
+    if (active.length > 0) {
+      const bounds = L.latLngBounds(active.map(c => [c.latitude, c.longitude]));
+      map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 });
+    } else {
+      map.setView(DEFAULT_CENTER, DEFAULT_ZOOM);
+    }
+  }
+
+  // ---------------- Charts ----------------
+  let statusChart = null, categoryChart = null;
+
+  function countBy(items, key, labels) {
+    const counts = {}; labels.forEach(l => counts[l] = 0);
+    items.forEach(c => { if (c[key] in counts) counts[c[key]]++; });
+    return labels.map(l => counts[l]);
+  }
+
+  function renderCharts(complaints) {
+    const sLabels = ['Pending', 'In Progress', 'Resolved'];
+    const sData = countBy(complaints, 'status', sLabels);
+    if (statusChart) statusChart.destroy();
+    statusChart = new Chart(document.getElementById('statusChart'), {
+      type: 'doughnut',
+      data: { labels: sLabels, datasets: [{ data: sData, backgroundColor: ['#a0aec0', '#dd6b20', '#38a169'], borderColor: '#fff', borderWidth: 2 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+    });
+
+    const cLabels = ['roads', 'lighting', 'waste', 'other'];
+    const cData = countBy(complaints, 'category', cLabels);
+    if (categoryChart) categoryChart.destroy();
+    categoryChart = new Chart(document.getElementById('categoryChart'), {
+      type: 'bar',
+      data: { labels: cLabels, datasets: [{ label: 'Count', data: cData, backgroundColor: ['#3182ce', '#d69e2e', '#805ad5', '#718096'], borderRadius: 6 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1, precision: 0 } } } }
+    });
+  }
+
+  function renderSummary(complaints) {
+    document.getElementById('statTotal').textContent = complaints.length;
+    document.getElementById('statPending').textContent = complaints.filter(c => c.status === 'Pending').length;
+    document.getElementById('statProgress').textContent = complaints.filter(c => c.status === 'In Progress').length;
+    document.getElementById('statResolved').textContent = complaints.filter(c => c.status === 'Resolved').length;
+  }
+
+  // ---------------- Helpers ----------------
+  function showMessage(text, type) {
+    const m = document.getElementById('message');
+    m.textContent = text; m.className = type; m.style.display = 'block';
+    setTimeout(() => { m.style.display = 'none'; }, 5000);
+  }
+
+  function formatDate(iso) {
+    if (!iso) return '';
+    return new Date(iso).toLocaleString();
+  }
+
+  function timeAgo(iso) {
+    if (!iso) return '';
+    const diff = (Date.now() - new Date(iso).getTime()) / 1000;
+    if (diff < 60) return 'just now';
+    if (diff < 3600) return Math.floor(diff / 60) + 'm ago';
+    if (diff < 86400) return Math.floor(diff / 3600) + 'h ago';
+    return Math.floor(diff / 86400) + 'd ago';
+  }
+
+  function escapeHtml(str) {
+    if (str == null) return '';
+    return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+  }
+
+  function renderComplaints(complaints) {
+    const list = document.getElementById('complaintsList');
+    if (!complaints || complaints.length === 0) {
+      list.innerHTML = '<p class="empty">No complaints yet. Be the first to submit one!</p>';
+      return;
+    }
+    list.innerHTML = complaints.map(c => `
+      <div class="complaint">
+        <h3>${escapeHtml(c.title)}</h3>
+        <p>${escapeHtml(c.description)}</p>
+        <div class="badges">
+          <span class="badge badge-category">${escapeHtml(c.category || 'other')}</span>
+          <span class="badge priority-${escapeHtml(c.priority || 'Low')}">${escapeHtml(c.priority || 'Low')}</span>
+          <span class="badge badge-status">${escapeHtml(c.status || 'Pending')}</span>
+          <span class="badge badge-date">${formatDate(c.created_at)}</span>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  async function apiFetch(url, opts = {}) {
+    const res = await fetch(url, { ...opts, headers: authHeaders(opts.headers || {}) });
+    if (res.status === 401) {
+      sessionStorage.clear();
+      window.location.href = 'login.html';
+      return null;
+    }
+    return res;
+  }
+
+  // ---------------- Load Complaints ----------------
+  async function loadComplaints() {
+    try {
+      // For map: use /complaints/all so users see locations of others' active complaints
+      const mapRes = await apiFetch(`${API_URL}/complaints/all`);
+      const allComplaints = await mapRes.json();
+      renderMarkers(allComplaints);
+      renderSummary(allComplaints);
+      renderCharts(allComplaints);
+
+      // For "My Complaints": use /complaints (filtered to current user)
+      const myRes = await apiFetch(`${API_URL}/complaints`);
+      const myComplaints = await myRes.json();
+      renderComplaints(myComplaints);
+    } catch (err) {
+      document.getElementById('complaintsList').innerHTML =
+        `<p class="empty" style="color:#c53030">${escapeHtml(err.message)}</p>`;
+    }
+  }
+
+  // ---------------- Notifications ----------------
+  const notifBtn = document.getElementById('notifBtn');
+  const notifDropdown = document.getElementById('notifDropdown');
+  const notifList = document.getElementById('notifList');
+  const notifBadge = document.getElementById('notifBadge');
+
+  notifBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    notifDropdown.classList.toggle('open');
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!notifDropdown.contains(e.target) && !notifBtn.contains(e.target)) {
+      notifDropdown.classList.remove('open');
+    }
+  });
+
+  async function loadNotifications() {
+    try {
+      const res = await apiFetch(`${API_URL}/notifications`);
+      const data = await res.json();
+      const notifs = data.notifications || [];
+      const unread = data.unread_count || 0;
+
+      if (unread > 0) {
+        notifBadge.textContent = unread > 99 ? '99+' : unread;
+        notifBadge.classList.remove('hidden');
+      } else {
+        notifBadge.classList.add('hidden');
+      }
+
+      if (notifs.length === 0) {
+        notifList.innerHTML = '<div class="notif-empty">No notifications yet</div>';
+        return;
+      }
+
+      notifList.innerHTML = notifs.map(n => `
+        <div class="notif-item ${n.is_read ? '' : 'unread'}" data-id="${n.id}">
+          <div class="notif-title">${escapeHtml(n.title)}</div>
+          <div class="notif-msg">${escapeHtml(n.message)}</div>
+          <div class="notif-time">${timeAgo(n.created_at)}</div>
+        </div>
+      `).join('');
+
+      notifList.querySelectorAll('.notif-item').forEach(item => {
+        item.addEventListener('click', async () => {
+          const id = item.dataset.id;
+          if (item.classList.contains('unread')) {
+            await apiFetch(`${API_URL}/notifications/${id}/read`, { method: 'PUT' });
+            loadNotifications();
+          }
+        });
+      });
+    } catch (err) {
+      console.error('Failed to load notifications', err);
+    }
+  }
+
+  document.getElementById('markAllRead').addEventListener('click', async () => {
+    await apiFetch(`${API_URL}/notifications/read-all`, { method: 'PUT' });
+    loadNotifications();
+  });
+
+  // Auto-refresh every 15 seconds
+  setInterval(() => {
+    loadComplaints();
+    loadNotifications();
+  }, 15000);
+
+  // ---------------- Geolocation ----------------
+  const latInput = document.getElementById('latitude');
+  const lngInput = document.getElementById('longitude');
+  const locateBtn = document.getElementById('locateBtn');
+
+  function checkCoordinatesFilled() {
+    if (latInput.value.trim() !== '' && lngInput.value.trim() !== '') {
+      locateBtn.classList.remove('pulse');
+    } else {
+      locateBtn.classList.add('pulse');
+    }
+  }
+
+  latInput.addEventListener('input', checkCoordinatesFilled);
+  lngInput.addEventListener('input', checkCoordinatesFilled);
+
+  locateBtn.addEventListener('click', () => {
+    if (!navigator.geolocation) {
+      showMessage('Geolocation not supported. Enter coordinates manually.', 'error');
+      return;
+    }
+    locateBtn.disabled = true;
+    locateBtn.textContent = 'Locating...';
+    locateBtn.classList.remove('pulse');
+    navigator.geolocation.getCurrentPosition((pos) => {
+      latInput.value = pos.coords.latitude.toFixed(6);
+      lngInput.value = pos.coords.longitude.toFixed(6);
+      map.setView([pos.coords.latitude, pos.coords.longitude], 15);
+      locateBtn.disabled = false;
+      locateBtn.textContent = '✓ Location set';
+      showMessage('Location captured!', 'success');
+      setTimeout(() => { locateBtn.textContent = '📍 Use My Location'; }, 2000);
+    }, (err) => {
+      showMessage('Could not get location: ' + err.message, 'error');
+      locateBtn.disabled = false;
+      locateBtn.textContent = '📍 Use My Location';
+      locateBtn.classList.add('pulse');
+    }, { timeout: 10000, enableHighAccuracy: true });
+  });
+
+  // ---------------- Submit ----------------
+  document.getElementById('complaintForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const title = document.getElementById('title').value.trim();
+    const description = document.getElementById('description').value.trim();
+    const latVal = latInput.value.trim();
+    const lngVal = lngInput.value.trim();
+
+    if (!title || !description) { showMessage('Title and description required.', 'error'); return; }
+    if (!latVal || !lngVal) { showMessage('Location is required.', 'error'); latInput.focus(); return; }
+
+    const lat = parseFloat(latVal), lng = parseFloat(lngVal);
+    if (isNaN(lat) || isNaN(lng)) { showMessage('Coordinates must be numbers.', 'error'); return; }
+    if (lat < -90 || lat > 90) { showMessage('Latitude: -90 to 90', 'error'); return; }
+    if (lng < -180 || lng > 180) { showMessage('Longitude: -180 to 180', 'error'); return; }
+
+    const submitBtn = document.getElementById('submitBtn');
+    submitBtn.disabled = true; submitBtn.textContent = 'Submitting...';
+
+    try {
+      const res = await apiFetch(`${API_URL}/complaints`, {
+        method: 'POST',
+        body: JSON.stringify({ title, description, latitude: lat, longitude: lng })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to submit');
+
+      showMessage(`✅ Submitted! Auto-classified as: ${data.category} (${data.priority})`, 'success');
+      e.target.reset();
+      checkCoordinatesFilled();
+      loadComplaints();
+      loadNotifications();
+    } catch (err) {
+      showMessage(err.message, 'error');
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Submit Complaint';
+    }
+  });
+
+  setTimeout(() => map.invalidateSize(), 200);
+
+  // Initial load
+  loadComplaints();
+  loadNotifications();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Login - Smart City Complaints</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .auth-card {
+    background: #fff;
+    border-radius: 14px;
+    padding: 35px 30px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    width: 100%;
+    max-width: 420px;
+  }
+
+  .logo {
+    text-align: center;
+    margin-bottom: 25px;
+  }
+
+  .logo h1 {
+    color: #2c5282;
+    font-size: 24px;
+    margin-bottom: 5px;
+  }
+
+  .logo p {
+    color: #718096;
+    font-size: 13px;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 5px;
+    margin-bottom: 25px;
+    border-bottom: 2px solid #e2e8f0;
+  }
+
+  .tab {
+    flex: 1;
+    padding: 10px;
+    text-align: center;
+    cursor: pointer;
+    color: #718096;
+    font-weight: 600;
+    font-size: 14px;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -2px;
+    transition: all 0.2s;
+  }
+
+  .tab:hover { color: #4a5568; }
+
+  .tab.active {
+    color: #2c5282;
+    border-bottom-color: #3182ce;
+  }
+
+  .form-group {
+    margin-bottom: 16px;
+  }
+
+  label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: 600;
+    font-size: 13px;
+    color: #4a5568;
+  }
+
+  input {
+    width: 100%;
+    padding: 11px 14px;
+    border: 1px solid #cbd5e0;
+    border-radius: 6px;
+    font-size: 14px;
+    font-family: inherit;
+    transition: border-color 0.2s;
+  }
+
+  input:focus {
+    outline: none;
+    border-color: #3182ce;
+  }
+
+  button {
+    width: 100%;
+    background: #3182ce;
+    color: #fff;
+    border: none;
+    padding: 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: 600;
+    margin-top: 8px;
+    transition: background 0.2s;
+    font-family: inherit;
+  }
+
+  button:hover { background: #2c5282; }
+  button:disabled { background: #a0aec0; cursor: not-allowed; }
+
+  .message {
+    padding: 11px;
+    border-radius: 6px;
+    margin-bottom: 14px;
+    font-size: 13px;
+    display: none;
+  }
+
+  .success {
+    background: #c6f6d5;
+    color: #22543d;
+    border: 1px solid #9ae6b4;
+  }
+
+  .error {
+    background: #fed7d7;
+    color: #742a2a;
+    border: 1px solid #fc8181;
+  }
+
+  .form-section { display: none; }
+  .form-section.active { display: block; }
+
+  .footer-text {
+    text-align: center;
+    margin-top: 18px;
+    font-size: 12px;
+    color: #a0aec0;
+  }
+
+  .demo-creds {
+    background: #f0f9ff;
+    border: 1px dashed #90cdf4;
+    border-radius: 6px;
+    padding: 10px;
+    margin-top: 14px;
+    font-size: 12px;
+    color: #2c5282;
+  }
+
+  .demo-creds strong { color: #2c5282; }
+</style>
+</head>
+<body>
+
+<div class="auth-card">
+  <div class="logo">
+    <h1>🏙️ Smart City</h1>
+    <p>Complaint Management System</p>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="login">Login</div>
+    <div class="tab" data-tab="register">Register</div>
+  </div>
+
+  <div id="message" class="message"></div>
+
+  <!-- Login Form -->
+  <div class="form-section active" id="loginSection">
+    <form id="loginForm">
+      <div class="form-group">
+        <label for="loginUsername">Username</label>
+        <input type="text" id="loginUsername" required autocomplete="username" placeholder="admin or your username">
+      </div>
+      <div class="form-group">
+        <label for="loginPassword">Password</label>
+        <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="Your password">
+      </div>
+      <button type="submit" id="loginBtn">Login</button>
+    </form>
+
+    <div class="demo-creds">
+      <strong>🔐 Demo Admin:</strong><br>
+      Username: <strong>admin</strong> &nbsp; | &nbsp; Password: <strong>admin123</strong>
+    </div>
+  </div>
+
+  <!-- Register Form -->
+  <div class="form-section" id="registerSection">
+    <form id="registerForm">
+      <div class="form-group">
+        <label for="regFullName">Full Name</label>
+        <input type="text" id="regFullName" placeholder="Your full name">
+      </div>
+      <div class="form-group">
+        <label for="regUsername">Username *</label>
+        <input type="text" id="regUsername" required minlength="3" placeholder="At least 3 characters">
+      </div>
+      <div class="form-group">
+        <label for="regEmail">Email *</label>
+        <input type="email" id="regEmail" required placeholder="you@example.com">
+      </div>
+      <div class="form-group">
+        <label for="regPassword">Password *</label>
+        <input type="password" id="regPassword" required minlength="6" placeholder="At least 6 characters">
+      </div>
+      <button type="submit" id="registerBtn">Register</button>
+    </form>
+  </div>
+
+  <div class="footer-text">
+    Smart City Complaint System &copy; 2026
+  </div>
+</div>
+
+<script>
+  const API_URL = 'http://127.0.0.1:5000';
+  const messageBox = document.getElementById('message');
+
+  // Tab switching
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.form-section').forEach(s => s.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById(tab.dataset.tab + 'Section').classList.add('active');
+      messageBox.style.display = 'none';
+    });
+  });
+
+  function showMessage(text, type) {
+    messageBox.textContent = text;
+    messageBox.className = 'message ' + type;
+    messageBox.style.display = 'block';
+  }
+
+  function saveAuth(token, user) {
+    sessionStorage.setItem('auth_token', token);
+    sessionStorage.setItem('auth_user', JSON.stringify(user));
+  }
+
+  function redirectByRole(role) {
+    if (role === 'admin') {
+      window.location.href = 'admin.html';
+    } else {
+      window.location.href = 'index.html';
+    }
+  }
+
+  // If already logged in, redirect
+  const existingToken = sessionStorage.getItem('auth_token');
+  const existingUser = sessionStorage.getItem('auth_user');
+  if (existingToken && existingUser) {
+    try {
+      const user = JSON.parse(existingUser);
+      redirectByRole(user.role);
+    } catch (e) {}
+  }
+
+  // Login
+  document.getElementById('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('loginBtn');
+    btn.disabled = true;
+    btn.textContent = 'Logging in...';
+
+    const username = document.getElementById('loginUsername').value.trim();
+    const password = document.getElementById('loginPassword').value;
+
+    try {
+      const res = await fetch(`${API_URL}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Login failed');
+
+      saveAuth(data.token, data.user);
+      showMessage(`Welcome, ${data.user.username}! Redirecting...`, 'success');
+      setTimeout(() => redirectByRole(data.user.role), 800);
+    } catch (err) {
+      showMessage(err.message, 'error');
+      btn.disabled = false;
+      btn.textContent = 'Login';
+    }
+  });
+
+  // Register
+  document.getElementById('registerForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('registerBtn');
+    btn.disabled = true;
+    btn.textContent = 'Creating account...';
+
+    const payload = {
+      full_name: document.getElementById('regFullName').value.trim(),
+      username: document.getElementById('regUsername').value.trim(),
+      email: document.getElementById('regEmail').value.trim(),
+      password: document.getElementById('regPassword').value,
+    };
+
+    try {
+      const res = await fetch(`${API_URL}/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Registration failed');
+
+      saveAuth(data.token, data.user);
+      showMessage('Account created! Redirecting...', 'success');
+      setTimeout(() => redirectByRole(data.user.role), 800);
+    } catch (err) {
+      showMessage(err.message, 'error');
+      btn.disabled = false;
+      btn.textContent = 'Register';
+    }
+  });
+</script>
+
+</body>
+</html>
